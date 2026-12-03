@@ -46,7 +46,7 @@
     "@nestjs/platform-express": "12.6.3",
     "@nestjs/testing": "12.6.3",
     "@types/node": "26.6.11",
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "husky": "9.1.7",
     "lint-staged": "17.6.3",
     "oxlint": "^1.60.0",
