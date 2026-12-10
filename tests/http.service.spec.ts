@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { Test } from '@nestjs/testing';
@@ -219,6 +220,54 @@ describe('HttpService (e2e)', () => {
     source.cancel('aborted by test');
 
     await expect(promise).rejects.toMatchObject({ message: 'aborted by test' });
+  });
+
+  describe('cancellation from the axios instance defaults', () => {
+    it('forwards an abort while a request is in flight', async () => {
+      const controller = new AbortController();
+      const http = new HttpService(
+        Axios.create({ baseURL, signal: controller.signal }),
+      );
+      const arrival = once(server, 'request');
+      const pending = firstValueFrom(http.get('/slow'));
+      await arrival;
+      controller.abort();
+
+      await expect(pending).rejects.toMatchObject({ code: 'ERR_CANCELED' });
+    });
+
+    it('honours a default cancel token', async () => {
+      const source = Axios.CancelToken.source();
+      const http = new HttpService(
+        Axios.create({ baseURL, cancelToken: source.token }),
+      );
+      source.cancel('module shutdown');
+
+      await expect(firstValueFrom(http.get('/things'))).rejects.toMatchObject({
+        code: 'ERR_CANCELED',
+        message: 'module shutdown',
+      });
+    });
+
+    it('uses request-level cancellation options in preference to the defaults', async () => {
+      const source = Axios.CancelToken.source();
+      source.cancel();
+      const http = new HttpService(
+        Axios.create({
+          baseURL,
+          signal: AbortSignal.abort(),
+          cancelToken: source.token,
+        }),
+      );
+
+      const response = await firstValueFrom(
+        http.get('/things', {
+          signal: new AbortController().signal,
+          cancelToken: Axios.CancelToken.source().token,
+        }),
+      );
+      expect(response.status).toBe(200);
+    });
   });
 
   it('aborts the in-flight request on unsubscription when caller provides an AbortSignal', async () => {
