@@ -147,7 +147,10 @@ export class HttpService {
 
       const controller = new AbortController();
       let cleanupSignal: (() => void) | undefined;
-      const callerSignal = config.signal;
+      const {
+        signal: callerSignal = this.instance.defaults?.signal,
+        cancelToken = this.instance.defaults?.cancelToken,
+      } = config;
       // The response type can also come from the instance defaults, e.g.
       // `HttpModule.register({ responseType: 'stream' })`.
       const isStream =
@@ -168,7 +171,7 @@ export class HttpService {
       }
 
       let cancelSource: CancelTokenSource;
-      if (!config.cancelToken) {
+      if (!cancelToken) {
         cancelSource = Axios.CancelToken.source();
         config.cancelToken = cancelSource.token;
       }
