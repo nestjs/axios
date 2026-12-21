@@ -6,7 +6,10 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": {
+        "require": "./dist/index.d.cts",
+        "default": "./dist/index.d.ts"
+      },
       "default": "./dist/index.js"
     }
   },
@@ -26,7 +29,7 @@
   "license": "MIT",
   "url": "https://github.com/nestjs/axios#readme",
   "scripts": {
-    "build": "rimraf -rf dist && tsc -p tsconfig.json",
+    "build": "rimraf -rf dist && tsc -p tsconfig.json && node scripts/write-commonjs-types.mjs",
     "format": "prettier --write \"{lib,test}/**/*.ts\"",
     "lint": "oxlint lib/",
     "prepublish:npm": "npm run build",
