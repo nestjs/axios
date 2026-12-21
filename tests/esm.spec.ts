@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { access } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -34,7 +34,8 @@ describe('ESM packaging', () => {
     const targets = [
       packageJson.main,
       packageJson.types,
-      packageJson.exports['.'].types,
+      packageJson.exports['.'].types.require,
+      packageJson.exports['.'].types.default,
       packageJson.exports['.'].default,
     ];
 
@@ -57,6 +58,15 @@ describe('ESM packaging', () => {
       expect(specifier).toMatch(/\.js$/);
     }
   });
+
+  it('type-checks against axios in a CommonJS and in an ESM app', () => {
+    const { stdout } = spawnSync('npx', ['tsc', '-p', 'tests/types'], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+    });
+
+    expect(stdout).toBe('');
+  }, 60_000);
 
   it('loads the built entry point in a real Node ESM context', async () => {
     const entry = pathToFileURL(join(distDir, 'index.js')).href;
